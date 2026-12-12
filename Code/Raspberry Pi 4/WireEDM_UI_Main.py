@@ -3,9 +3,7 @@ import math
 import sys
 import os
 import ezdxf
-from ezdxf import path, edgeminer, edgesmith
-import networkx as nx
-from pathlib import Path
+from ezdxf import path
 import numpy as np
 
 from PyQt6.QtCore import Qt, QStorageInfo, QThread, pyqtSignal, QPointF, QRectF
@@ -33,15 +31,15 @@ from PyQt6.QtWidgets import (
 
 INPUT_FILE = os.path.expanduser("~/DXF_Files/Circle.dxf")
 
-MAX_STEP_M = 0.005        # Max distance between consecutive points (5 microns)
-CURVE_TOLERANCE = 0.001   # Max curve deviation (1 micron)
-WORKSPACE_BOUNDS = 300    # Workspace dimensions in mm (~12 inches)
+MAX_STEP_MM = 0.005        # Max distance between consecutive points (5 microns)
+CURVE_TOLERANCE_MM = 0.001   # Max curve deviation (1 micron)
+WORKSPACE_BOUNDS_MM = 300    # Workspace dimensions in mm (~12 inches)
 
 all_points = []
 
 import math
 
-def subdivide_paths(ordered_paths, max_distance=MAX_STEP_M):
+def subdivide_paths(ordered_paths, max_distance=MAX_STEP_MM):
     if max_distance <= 0:
         raise ValueError("max_distance must be greater than zero")
 
@@ -81,8 +79,8 @@ def subdivide_paths(ordered_paths, max_distance=MAX_STEP_M):
 
 def dxf_to_ordered_paths(
     filename,
-    connection_tolerance=MAX_STEP_M,
-    curve_tolerance=CURVE_TOLERANCE
+    connection_tolerance=MAX_STEP_MM,
+    curve_tolerance=CURVE_TOLERANCE_MM
 ):
     doc = ezdxf.readfile(filename)
     msp = doc.modelspace()
@@ -242,7 +240,7 @@ def dxf_to_ordered_paths(
 
     return ordered_paths
 
-def generate_points(dxf_path=INPUT_FILE, curve_tolerance=CURVE_TOLERANCE):
+def generate_points(dxf_path=INPUT_FILE, curve_tolerance=CURVE_TOLERANCE_MM):
     ordered_paths = dxf_to_ordered_paths(
         dxf_path,
         curve_tolerance=curve_tolerance
@@ -250,7 +248,7 @@ def generate_points(dxf_path=INPUT_FILE, curve_tolerance=CURVE_TOLERANCE):
 
     subdivided_paths = subdivide_paths(
         ordered_paths,
-        max_distance=MAX_STEP_M
+        max_distance=MAX_STEP_MM
     )
 
     # Combine paths and validate all consecutive points.
@@ -268,11 +266,11 @@ def generate_points(dxf_path=INPUT_FILE, curve_tolerance=CURVE_TOLERANCE):
 
         distance = math.hypot(x2 - x1, y2 - y1)
 
-        if distance > MAX_STEP_M + 1e-9:
+        if distance > MAX_STEP_MM + 1e-9:
             raise ValueError(
                 f"Gap detected between points {i - 1} and {i}.\n"
                 f"Distance: {distance:.6f}\n"
-                f"Maximum allowed: {MAX_STEP_M:.6f}"
+                f"Maximum allowed: {MAX_STEP_MM:.6f}"
             )
 
     if len(new_points) < 2:
@@ -872,7 +870,7 @@ class CoordinateCanvas(QWidget):
     """Custom widget that draws a coordinate grid, workspace boundary, and point array."""
 
     def __init__(self, image_path: str | None = None, parent=None,
-                 max_bounds_mm=(WORKSPACE_BOUNDS, WORKSPACE_BOUNDS)):
+                 max_bounds_mm=(WORKSPACE_BOUNDS_MM, WORKSPACE_BOUNDS_MM)):
         super().__init__(parent)
         self.setMinimumSize(500, 400)
 
